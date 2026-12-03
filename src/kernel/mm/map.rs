@@ -327,14 +327,22 @@ pub fn unmap_range(root: PhysAddr, va: VirtAddr, size: u64) {
                 v.as_u64()
             );
         };
+
         let pud_entry = read_entry::<Pud>(pud_table, Pud::index(v));
         // If the entry is not valid panic
         if !pud_entry.is_valid() {
             panic!("unmap_range: {:#x} is not mapped (invalid Pud entry)", v.as_u64());
         }
 
-        // If it is a block check that what's left to unmap is at leat one PUD entry and invalidate it
+        // If it is a block, check that the range starts at the block and covers all of it, then invalidate it
         if pud_entry.is_block() {
+            if !v.is_aligned(PUD_SIZE as u64) {
+                panic!(
+                    "unmap_range: {:#x} is not aligned to the 1 GiB block that maps it",
+                    v.as_u64()
+                );
+            }
+
             if left < PUD_SIZE as u64 {
                 panic!("unmap_range: range ends inside the 1 GiB block at {:#x}", v.as_u64());
             }
@@ -351,6 +359,13 @@ pub fn unmap_range(root: PhysAddr, va: VirtAddr, size: u64) {
         }
 
         if pmd_entry.is_block() {
+            if !v.is_aligned(PMD_SIZE as u64) {
+                panic!(
+                    "unmap_range: {:#x} is not aligned to the 2 MiB block that maps it",
+                    v.as_u64()
+                );
+            }
+
             if left < PMD_SIZE as u64 {
                 panic!("unmap_range: range ends inside the 2 MiB block at {:#x}", v.as_u64());
             }

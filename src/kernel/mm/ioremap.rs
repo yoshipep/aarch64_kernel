@@ -26,6 +26,8 @@
 //! after each area so an overrun faults instead of reaching the next device. The table is static because there is no
 //! heap yet; it is to be replaced by a heap-based allocator when `kmalloc` exists.
 
+use core::arch::asm;
+
 use crate::ipc::irq_safe_mutex::Mutex;
 use crate::kernel::io_mem::IoMem;
 use crate::kernel::meminfo;
@@ -265,6 +267,10 @@ pub fn ioremap(pa: PhysAddr, size: usize) -> Result<IoMem, IoremapError> {
     // va
     let va = alloc_va(map_size as usize)?;
     map::map_range(kernel_pgd(), va, base, map_size, prot);
+
+    unsafe {
+        asm!("dsb ishst", "isb sy", options(nostack, preserves_flags));
+    }
 
     Ok(IoMem::new(va + offset, size))
 }

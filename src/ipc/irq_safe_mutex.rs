@@ -18,7 +18,7 @@ fn disable_irq() -> u64 {
     let daif: u64;
     unsafe {
         asm!("mrs {}, daif", out(reg) daif, options(nostack, nomem, preserves_flags));
-        asm!("msr daifset, #0x2", options(nostack, nomem, preserves_flags));
+        asm!("msr daifset, #0x2", options(nostack, preserves_flags));
     }
     daif
 }
@@ -29,7 +29,7 @@ fn disable_irq() -> u64 {
 #[inline(always)]
 fn restore_interrupts(daif: u64) {
     unsafe {
-        asm!("msr daif, {}", in(reg) daif, options(nostack, nomem, preserves_flags));
+        asm!("msr daif, {}", in(reg) daif, options(nostack, preserves_flags));
     }
 }
 
